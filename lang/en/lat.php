@@ -210,5 +210,12 @@ return [
     'admin_ops_enabled' => 'Operational mode enabled for this session.',
     'admin_ops_disabled' => 'Operational mode disabled.',
 
+    // Custom Excel upload & send
+    'custom_excel_invalid_recipient' => 'The selected recipient is not a valid user for this plant.',
+    'custom_excel_invalid_file' => 'The file is not a valid Excel or CSV workbook (.xlsx, .xls, .csv) or contains disallowed content.',
+    'custom_excel_notif_title' => 'Custom Excel · :plant',
+    'custom_excel_notif_msg' => ':sender sent you :file',
+    'custom_excel_sent' => 'Custom Excel file sent to :recipient.',
+
     'excel_zip_error' => "Could not compress entry ':name' of the XLSX file.",
 ];

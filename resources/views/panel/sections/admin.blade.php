@@ -25,14 +25,14 @@
         <table class="tabla-plana">
           <thead>
             <tr>
-              <th data-i18n="m6.col_code">Código</th>
-              <th data-i18n="m6.col_plant_name">Nombre de la Planta</th>
-              <th data-i18n="m6.col_location">Ubicación</th>
-              <th class="num" data-i18n="m6.col_price">Precio/L</th>
-              <th class="num" data-i18n="m6.col_vats">Tinas</th>
-              <th class="num" data-i18n="m6.col_users">Usuarios</th>
-              <th data-i18n="m6.col_status">Estado</th>
-              <th data-i18n="m1.col_actions">Acciones</th>
+              <th scope="col" data-i18n="m6.col_code">Código</th>
+              <th scope="col" data-i18n="m6.col_plant_name">Nombre de la Planta</th>
+              <th scope="col" data-i18n="m6.col_location">Ubicación</th>
+              <th scope="col" class="num"><span data-i18n="m6.col_price">Precio/L</span> (S/)</th>
+              <th scope="col" class="num" data-i18n="m6.col_vats">Tinas</th>
+              <th scope="col" class="num" data-i18n="m6.col_users">Usuarios</th>
+              <th scope="col" data-i18n="m6.col_status">Estado</th>
+              <th scope="col" data-i18n="m1.col_actions">Acciones</th>
             </tr>
           </thead>
           <tbody>
@@ -41,9 +41,9 @@
                 <td class="num-tabular"><strong>{{ $pl->codigo }}</strong></td>
                 <td>{{ $pl->nombre }}</td>
                 <td>{{ $pl->ubicacion }}</td>
-                <td class="num">S/ {{ number_format($pl->precio_litro, 2) }}</td>
-                <td class="num">{{ $pl->tinas_count ?? $pl->tinas()->count() }}</td>
-                <td class="num">{{ $pl->users_count ?? $pl->users()->count() }}</td>
+                <td class="num num-tabular">S/ {{ number_format($pl->precio_litro, 2) }}</td>
+                <td class="num num-tabular">{{ $pl->tinas_count ?? $pl->tinas()->count() }}</td>
+                <td class="num num-tabular">{{ $pl->users_count ?? $pl->users()->count() }}</td>
                 <td>
                   <span class="chip {{ $pl->activa ? 'chip-verde' : 'chip-rojo' }}" data-i18n="{{ $pl->activa ? 'm3.active' : 'm3.inactive' }}">{{ $pl->activa ? 'Activa' : 'Inactiva' }}</span>
                 </td>
@@ -90,11 +90,11 @@
           <table class="tabla-plana">
             <thead>
               <tr>
-                <th>Código</th>
-                <th>Planta</th>
-                <th>Datos resguardados</th>
-                <th>Tiempo restante</th>
-                <th>Acciones</th>
+                <th scope="col">Código</th>
+                <th scope="col">Planta</th>
+                <th scope="col">Datos resguardados</th>
+                <th scope="col">Tiempo restante</th>
+                <th scope="col">Acciones</th>
               </tr>
             </thead>
             <tbody>
@@ -171,13 +171,13 @@
         <table class="tabla-plana">
           <thead>
             <tr>
-              <th data-i18n="m6.col_name">Nombre</th>
-              <th data-i18n="m6.col_cred">Credencial</th>
-              <th data-i18n="m6.col_role_rank">Cargo y Rango</th>
-              <th data-i18n="m6.col_perms">Secciones y controles permitidos</th>
-              <th data-i18n="m6.col_plant">Planta</th>
-              <th data-i18n="m6.col_status">Estado</th>
-              <th data-i18n="m1.col_actions">Acciones</th>
+              <th scope="col" data-i18n="m6.col_name">Nombre</th>
+              <th scope="col" data-i18n="m6.col_cred">Credencial</th>
+              <th scope="col" data-i18n="m6.col_role_rank">Cargo y Rango</th>
+              <th scope="col" data-i18n="m6.col_perms">Secciones y controles permitidos</th>
+              <th scope="col" data-i18n="m6.col_plant">Planta</th>
+              <th scope="col" data-i18n="m6.col_status">Estado</th>
+              <th scope="col" data-i18n="m1.col_actions">Acciones</th>
             </tr>
           </thead>
           <tbody>
@@ -198,7 +198,7 @@
                     <small><span data-i18n="m6.created_by">Creado por:</span> {{ $u->creador->name }}</small>
                   @endif
                 </td>
-                <td class="num-tabular">{{ $u->usuario }}</td>
+                <td>{{ $u->usuario }}</td>
                 <td>
                   <span class="chip chip-celeste" data-i18n="m6.role_{{ $u->cargo }}">{{ $u->etiquetaCargo() }}</span>
                   <small style="margin-top: 4px;" data-i18n="m6.rank_{{ $u->rango }}">{{ $u->etiquetaRango() }}</small>

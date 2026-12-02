@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'lat-compacto-v9';
+const CACHE_VERSION = 'lat-compacto-v10';
 const STATIC_ASSETS = [
   '/css/lat-design-system.css',
   '/css/lat-dashboard.css',

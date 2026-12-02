@@ -1008,7 +1008,7 @@ main > .contenedor,
 .tabla-plana th { background: #f0f7fc; color: var(--color-ink); font-weight: 600; font-size: 0.875rem; border-bottom: 1px solid var(--color-hairline); }
 .tabla-plana tbody tr:nth-child(even) { background: #f9fbfd; }
 .tabla-plana tbody tr:hover { background: #edf6fd; }
-.tabla-plana .num { text-align: right; font-variant-numeric: tabular-nums; font-weight: 300; }
+.tabla-plana .num { text-align: right; font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; font-weight: 300; letter-spacing: -0.01em; }
 .tabla-plana th.num { font-weight: 600; }
 .tabla-plana td small { display: block; font-size: 0.8125rem; color: var(--color-graphite); }
 
@@ -1138,6 +1138,9 @@ main > .contenedor,
   padding: 1rem 1.5rem;
   background: var(--color-fog);
   border-top: 1px solid var(--color-hairline);
+}
+@media (max-width: 480px) {
+  .modal-head, .modal-body, .modal-foot { padding-left: 1rem; padding-right: 1rem; }
 }
 
 .plant-switcher-form {

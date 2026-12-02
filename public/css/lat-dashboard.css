@@ -644,12 +644,8 @@ body.dash-body .tina-card {
   min-width: 0;
 }
 
-body.dash-body .tabla-plana {
-  min-width: 0;
-}
-
-body.dash-body .tabla-plana th,
-body.dash-body .tabla-plana td {
+body.dash-body .tabla-plana:not(.excel-sheet-table) th,
+body.dash-body .tabla-plana:not(.excel-sheet-table) td {
   padding: 0.7rem 0.75rem;
   border-bottom: 1px solid var(--color-hairline);
 }
@@ -970,6 +966,11 @@ body.dash-body .subtabs-edit {
   border-bottom: 1px solid var(--color-hairline);
 }
 
+.acopio-filtros-bar > div {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .acopio-filtros-bar .form-label {
   font-size: 0.75rem;
   margin-bottom: 0.25rem;
@@ -977,6 +978,9 @@ body.dash-body .subtabs-edit {
 
 .acopio-filtros-bar .input-lat,
 .acopio-filtros-bar .select-lat {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   min-height: 40px;
   font-size: 0.875rem;
   padding: 0.4rem 0.65rem;
@@ -1431,6 +1435,7 @@ body.dash-body .grid-form-tina-sensor {
 
 .grid-form-tina-temp {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
   gap: 0.65rem;
   margin-bottom: 0.65rem;
@@ -1438,7 +1443,7 @@ body.dash-body .grid-form-tina-sensor {
 
 .grid-form-tina-temp > div {
   flex: 1 1 0;
-  min-width: 0;
+  min-width: 110px;
 }
 
 .tina-receta-edit-details {
@@ -1467,6 +1472,11 @@ body.dash-body .grid-form-tina-sensor {
   margin-bottom: 0.65rem;
 }
 
+.it-filtros-bar > div {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .it-filtros-bar .form-label {
   font-size: 0.75rem;
   margin-bottom: 0.2rem;
@@ -1474,6 +1484,9 @@ body.dash-body .grid-form-tina-sensor {
 
 .it-filtros-bar .input-lat,
 .it-filtros-bar .select-lat {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   min-height: 40px;
   padding: 0.4rem 0.6rem;
   font-size: 0.85rem;
@@ -1683,10 +1696,20 @@ body.dash-body .grid-form-tina-sensor {
   gap: 0.6rem;
   align-items: flex-end;
   padding: 0.75rem 1rem;
-  background: #f8fafc;
+  background: var(--color-cotton);
   border-bottom: 1px solid var(--color-hairline);
   max-width: 100%;
   min-width: 0;
+}
+
+.panel-tabla-wrap > .tabla-region,
+.excel-sheet-wrap .tabla-region {
+  border: none;
+}
+
+.panel-card > .excel-filter-bar,
+.panel-card > .acopio-filtros-bar {
+  border: 1px solid var(--color-hairline);
 }
 
 .excel-filter-bar .form-grupo {
@@ -1784,6 +1807,9 @@ body.dash-body .grid-form-tina-sensor {
 .excel-inline-form .select-lat,
 .excel-inline-create-form .input-lat,
 .excel-inline-create-form .select-lat {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   min-height: 38px;
   padding: 0.35rem 0.6rem;
   font-size: 0.875rem;
@@ -1824,7 +1850,7 @@ body.dash-body .grid-form-tina-sensor {
   align-items: center;
   gap: 0.55rem;
   padding: 0.45rem 0.85rem;
-  background: #f8fafc;
+  background: var(--color-cotton);
   border-bottom: 1px solid var(--color-hairline);
   font-family: ui-monospace, Consolas, monospace;
   font-size: 0.8125rem;
@@ -1868,7 +1894,7 @@ body.dash-body .grid-form-tina-sensor {
 }
 
 .excel-sheet-table thead tr.excel-col-letters th {
-  background: #f8fafc;
+  background: var(--color-cotton);
   color: var(--color-graphite);
   font-family: ui-monospace, Consolas, monospace;
   font-size: 0.72rem;
@@ -1932,13 +1958,17 @@ body.dash-body .grid-form-tina-sensor {
   border-color: var(--color-ember);
 }
 
-.excel-totals-row td,
-.excel-totals-row th {
-  background: #e1f0fa;
+body.dash-body .tabla-plana.excel-sheet-table .excel-totals-row td,
+body.dash-body .tabla-plana.excel-sheet-table .excel-totals-row th {
+  background: var(--color-sky-wash);
   color: var(--color-slate-deep);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  border-top: 2px solid var(--color-ink);
+  border-top: 1px solid var(--color-ink);
+}
+
+.excel-cell-highlight {
+  background: var(--color-cotton);
 }
 
 /* ==============================================================================

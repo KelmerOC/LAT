@@ -115,6 +115,9 @@ Route::middleware('auth')->prefix('panel')->group(function (): void {
     Route::post('/reportes-excel/enviar', [PanelController::class, 'enviarReporteExcel'])
         ->middleware('permiso:finanzas.enviar_excel,finanzas.registrar')
         ->name('panel.reportes_excel.send');
+    Route::post('/reportes-excel/enviar-personalizado', [PanelController::class, 'enviarReporteExcelPersonalizado'])
+        ->middleware('permiso:finanzas.exportar,finanzas.enviar_excel')
+        ->name('panel.reportes_excel.send_custom');
     Route::get('/reportes-excel/{id}/descargar', [PanelController::class, 'descargarReporteExcel'])
         ->middleware('permiso:finanzas.ver,finanzas.exportar,finanzas.enviar_excel')
         ->name('panel.reportes_excel.download');

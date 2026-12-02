@@ -132,7 +132,18 @@
       if (sumAdelantosEl) {
         sumAdelantosEl.textContent = (adelantosHasMinus ? '- S/ ' : 'S/ ') + fmtMoney(sumAdelantos);
       }
-      if (sumNetoEl) sumNetoEl.textContent = 'S/ ' + fmtMoney(sumNeto);
+      if (sumNetoEl) {
+        const netoText = 'S/ ' + fmtMoney(sumNeto);
+        const netoStrong = sumNetoEl.querySelector('strong');
+        if (netoStrong) {
+          netoStrong.textContent = netoText;
+        } else {
+          sumNetoEl.textContent = '';
+          const strongEl = document.createElement('strong');
+          strongEl.textContent = netoText;
+          sumNetoEl.appendChild(strongEl);
+        }
+      }
     }
 
     function buildFilterParams() {
@@ -153,7 +164,7 @@
 
     function createInputCell(id, name, val, step, min, max, cls, labelText, editing) {
       const td = document.createElement('td');
-      td.className = 'num';
+      td.className = 'num num-tabular';
       const lbl = document.createElement('label');
       lbl.className = 'sr-only';
       lbl.setAttribute('for', id);
@@ -228,8 +239,8 @@
           row.appendChild(createInputCell(
             `liq-litros-${idx}`,
             `filas[${idx}][litros]`,
-            Number(liq.litros || 0).toFixed(1),
-            '0.1',
+            Number(liq.litros || 0).toFixed(2),
+            '0.01',
             '0',
             '100000',
             'js-liq-litros',
@@ -315,8 +326,9 @@
     async function refreshLiquidacionDesdeServidor(url, method = 'GET') {
       if (!url || !navigator.onLine) return;
       const params = buildFilterParams();
-      const targetUrl = method === 'GET' && params.toString()
-        ? `${url}${url.includes('?') ? '&' : '?'}${params.toString()}`
+      const query = params.toString();
+      const targetUrl = query
+        ? `${url}${url.includes('?') ? '&' : '?'}${query}`
         : url;
 
       try {
@@ -413,7 +425,7 @@
 
   function initConceptoTarifaCalc(opts) {
     const form = document.getElementById(opts.formId);
-    const table = document.getElementById(opts.tableId);
+    const table = opts.tableId ? document.getElementById(opts.tableId) : null;
 
     if (form) {
       const cantEl = form.querySelector(opts.cantSelector);
@@ -423,9 +435,9 @@
       const syncTotal = () => {
         const cant = cantEl ? Math.max(0, parseNum(cantEl.value)) : 0;
         const rate = rateEl ? Math.max(0, parseNum(rateEl.value)) : 0;
-        const total = round2(cant * rate);
 
-        if (totalEl) {
+        if (totalEl && cant > 0 && rate > 0) {
+          const total = round2(cant * rate);
           if ('value' in totalEl && (totalEl.tagName === 'INPUT' || totalEl.tagName === 'OUTPUT')) {
             totalEl.value = total.toFixed(2);
           } else {
@@ -442,7 +454,6 @@
         rateEl.addEventListener('input', syncTotal);
         rateEl.addEventListener('change', syncTotal);
       }
-      syncTotal();
     }
 
     if (table) {
@@ -475,6 +486,13 @@
       cantSelector: '.js-sueldo-cant',
       rateSelector: '.js-sueldo-tarifa',
       totalSelector: '.js-sueldo-total',
+    });
+
+    initConceptoTarifaCalc({
+      formId: 'form-edit-mov',
+      cantSelector: '#edit-mov-unidades',
+      rateSelector: '#edit-mov-punit',
+      totalSelector: '#edit-mov-monto',
     });
   });
 })();

@@ -147,7 +147,7 @@ class User extends Authenticatable
         ],
         'contador_externo' => [
             'dashboard.ver',
-            'finanzas.ver', 'finanzas.exportar',
+            'finanzas.ver', 'finanzas.exportar', 'finanzas.enviar_excel',
             'estadisticas.ver',
         ],
         'personalizado' => [],

@@ -308,7 +308,8 @@ class LacteoService
         $totalEntregas = max(1, $vozCount + $manualCount);
 
         $topQuery = Acopio::with('proveedor:id,codigo,nombre,sector')
-            ->where('planta_id', $plantaActivaId);
+            ->where('planta_id', $plantaActivaId)
+            ->where('calidad', '!=', 'descartada');
         $this->aplicarRangoFecha($topQuery, $desde, $hasta);
         $topProductores = $topQuery
             ->groupBy('proveedor_id')
@@ -415,11 +416,13 @@ class LacteoService
         $this->aplicarRangoFecha($acopiosQuery, $desde, $hasta);
         $acopiosActual = $acopiosQuery->get();
 
-        $acopiosPrevQuery = Acopio::where('planta_id', $plantaId);
+        $acopiosPrevQuery = Acopio::where('planta_id', $plantaId)
+            ->where('calidad', '!=', 'descartada');
         $this->aplicarRangoFecha($acopiosPrevQuery, $prevDesde, $prevHasta);
         $acopiosPrevLitros = (float) $acopiosPrevQuery->sum('litros');
 
-        $litrosTotal = round((float) $acopiosActual->sum('litros'), 1);
+        $acopiosAprovechables = $acopiosActual->where('calidad', '!=', 'descartada');
+        $litrosTotal = round((float) $acopiosAprovechables->sum('litros'), 1);
         $litrosBuena = round((float) $acopiosActual->where('calidad', 'buena')->sum('litros'), 1);
         $litrosAcida = round((float) $acopiosActual->where('calidad', 'acida')->sum('litros'), 1);
         $litrosPendiente = round((float) $acopiosActual->where('calidad', 'pendiente')->sum('litros'), 1);
@@ -529,7 +532,7 @@ class LacteoService
             ]);
         }
 
-        $topProductores = $this->calcularTopProductores($acopiosActual, (float) $acopiosActual->sum('litros'));
+        $topProductores = $this->calcularTopProductores($acopiosAprovechables, (float) $acopiosAprovechables->sum('litros'));
 
         $rankingPlantas = collect();
         if ($incluirRed) {
@@ -549,7 +552,7 @@ class LacteoService
                 'litros' => [
                     'valor' => $litrosTotal,
                     'delta_pct' => $this->calcularDeltaPct($litrosTotal, $acopiosPrevLitros),
-                    'entregas' => $acopiosActual->count(),
+                    'entregas' => $acopiosAprovechables->count(),
                 ],
                 'ventas' => [
                     'valor' => $ventasActual,
@@ -619,6 +622,7 @@ class LacteoService
             ->keyBy('planta_id');
 
         $acopiosQuery = Acopio::query()
+            ->where('calidad', '!=', 'descartada')
             ->when($soloPlantaId !== null, fn ($q) => $q->where('planta_id', $soloPlantaId));
         $this->aplicarRangoFecha($acopiosQuery, $desde, $hasta);
         $acopiosPorPlanta = $acopiosQuery

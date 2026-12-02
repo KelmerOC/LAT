@@ -11,6 +11,7 @@ use App\Models\Proveedor;
 use App\Models\ReporteExcel;
 use App\Models\Tina;
 use App\Models\User;
+use App\Services\ExcelExportService;
 use App\Services\LacteoService;
 use Carbon\Carbon;
 use Database\Seeders\DatabaseSeeder;
@@ -618,7 +619,7 @@ class LatCorreccionesAuditoriaTest extends TestCase
         $this->assertIsString($swJs);
         $this->assertStringContainsString('CHUNK_SIZE = 50', $offlineJs);
         $this->assertStringContainsString('LAT_CLEAR_AUTH_CACHE', $offlineJs);
-        $this->assertStringContainsString("const CACHE_VERSION = 'lat-compacto-v9'", $swJs);
+        $this->assertStringContainsString("const CACHE_VERSION = 'lat-compacto-v10'", $swJs);
         $this->assertStringContainsString('LAT_CLEAR_AUTH_CACHE', $swJs);
     }
 
@@ -668,6 +669,169 @@ class LatCorreccionesAuditoriaTest extends TestCase
         } finally {
             $zip->close();
             @unlink($tmp);
+        }
+    }
+
+    public function test_descartada_excluida_de_metricas_dashboard_estadisticas_y_excel_respeta_cero_y_enteros(): void
+    {
+        $admin = User::where('usuario', 'rodrigo')->firstOrFail();
+        $planta = Planta::create([
+            'codigo' => 'PLT-NUM',
+            'nombre' => 'Planta Numérica Auditada',
+            'ubicacion' => 'Cusco',
+            'precio_litro' => 2.00,
+            'activa' => true,
+        ]);
+        $prov = Proveedor::create([
+            'planta_id' => $planta->id,
+            'codigo' => 'NUM-01',
+            'nombre' => 'Productor Métrica Exacta',
+            'sector' => 'Anta',
+            'activo' => true,
+        ]);
+
+        $hoy = Carbon::today()->toDateString();
+        $ayer = Carbon::yesterday()->toDateString();
+
+        Acopio::create([
+            'planta_id' => $planta->id,
+            'proveedor_id' => $prov->id,
+            'registrado_por' => $admin->id,
+            'uuid_offline' => (string) Str::uuid(),
+            'fecha' => $ayer,
+            'hora' => '06:00:00',
+            'litros' => 50.0,
+            'precio_litro' => 2.00,
+            'metodo' => 'manual',
+            'calidad' => 'descartada',
+            'destino' => 'descartada',
+        ]);
+        Acopio::create([
+            'planta_id' => $planta->id,
+            'proveedor_id' => $prov->id,
+            'registrado_por' => $admin->id,
+            'uuid_offline' => (string) Str::uuid(),
+            'fecha' => $hoy,
+            'hora' => '06:30:00',
+            'litros' => 40.0,
+            'precio_litro' => 2.00,
+            'metodo' => 'manual',
+            'calidad' => 'buena',
+            'destino' => 'queso_yogur',
+        ]);
+        Acopio::create([
+            'planta_id' => $planta->id,
+            'proveedor_id' => $prov->id,
+            'registrado_por' => $admin->id,
+            'uuid_offline' => (string) Str::uuid(),
+            'fecha' => $hoy,
+            'hora' => '07:00:00',
+            'litros' => 60.0,
+            'precio_litro' => 2.00,
+            'metodo' => 'manual',
+            'calidad' => 'descartada',
+            'destino' => 'descartada',
+        ]);
+
+        $service = app(LacteoService::class);
+        $stats = $service->obtenerEstadisticas($planta->id, $hoy, $hoy, true);
+        $topStats = $stats['top_productores']->first();
+        $this->assertNotNull($topStats);
+        $this->assertSame(40.0, $topStats->litros);
+        $this->assertSame(1, $topStats->entregas);
+        $this->assertSame(100.0, $topStats->porcentaje);
+
+        $rankPlantaStats = $stats['ranking_plantas']->firstWhere('planta_id', $planta->id);
+        $this->assertNotNull($rankPlantaStats);
+        $this->assertSame(40.0, $rankPlantaStats->litros_acopiados);
+
+        $dash = $service->obtenerDatosDashboard($planta->id, 'hoy', true);
+        $this->assertSame(40.0, $dash['kpis']['litros']['valor']);
+        $this->assertSame(1, $dash['kpis']['litros']['entregas']);
+        $this->assertSame(100.0, $dash['kpis']['litros']['delta_pct']);
+        $this->assertSame(100.0, $dash['kpis']['calidad']['buena_pct']);
+        $this->assertSame(['buena', 'acida', 'pendiente'], array_keys($dash['calidad_distribucion']));
+        $topDash = $dash['top_productores']->first();
+        $this->assertNotNull($topDash);
+        $this->assertSame(40.0, $topDash->litros);
+        $this->assertSame(1, $topDash->entregas);
+        $this->assertSame(100.0, $topDash->porcentaje);
+
+        // Excel: 0 unidades se mantiene en 0 (no fabrica 1) y totales enteros usan estilo 15 (#,##0)
+        Liquidacion::create([
+            'planta_id' => $planta->id,
+            'proveedor_id' => null,
+            'fecha' => $hoy,
+            'tipo' => 'venta_producto',
+            'producto_categoria' => 'queso_andino',
+            'canal_referencia' => 'feria_local',
+            'concepto' => 'Venta global cero unidades',
+            'litros' => 0,
+            'cantidad_unidades' => 0,
+            'precio_unitario' => null,
+            'monto' => 120.00,
+            'comision' => 0.00,
+            'descontado' => true,
+        ]);
+        Liquidacion::create([
+            'planta_id' => $planta->id,
+            'proveedor_id' => null,
+            'fecha' => $hoy,
+            'tipo' => 'gasto_operativo',
+            'concepto' => 'Gasto sin unidades',
+            'litros' => 0,
+            'cantidad_unidades' => 0,
+            'precio_unitario' => null,
+            'monto' => 45.00,
+            'comision' => 0.00,
+            'descontado' => true,
+        ]);
+
+        $excel = app(ExcelExportService::class);
+        $ventasBytes = $excel->generarSoloVentasXlsx($planta, $hoy, $hoy, Liquidacion::where('planta_id', $planta->id)->where('tipo', 'venta_producto')->get());
+        $sueldosBytes = $excel->generarSoloSueldosXlsx($planta, $hoy, $hoy, Liquidacion::where('planta_id', $planta->id)->where('tipo', 'gasto_operativo')->get());
+        $balanceBytes = $excel->generarBalanceXlsx(
+            $planta,
+            $hoy,
+            $hoy,
+            collect(),
+            collect(),
+            Liquidacion::where('planta_id', $planta->id)->get(),
+            $stats['ranking_plantas']
+        );
+
+        foreach ([$ventasBytes, $sueldosBytes] as $idx => $bytes) {
+            $tmpX = tempnam(sys_get_temp_dir(), 'lat_zero_'.$idx.'_');
+            file_put_contents($tmpX, $bytes);
+            $zipX = new ZipArchive;
+            $this->assertTrue($zipX->open($tmpX) === true);
+            try {
+                $sheet1 = html_entity_decode((string) $zipX->getFromName('xl/worksheets/sheet1.xml'), ENT_XML1 | ENT_QUOTES, 'UTF-8');
+                $styles = (string) $zipX->getFromName('xl/styles.xml');
+                $this->assertStringContainsString('<cellXfs count="16">', $styles);
+                $this->assertStringContainsString('<c r="E5" s="13"><v>0</v></c>', $sheet1);
+                $this->assertStringContainsString('<c r="E6" s="15"><f>SUM(E5:E5)</f><v>0</v></c>', $sheet1);
+                $this->assertStringNotContainsString('<f>E5*F5</f>', $sheet1);
+            } finally {
+                $zipX->close();
+                @unlink($tmpX);
+            }
+        }
+
+        $tmpBal = tempnam(sys_get_temp_dir(), 'lat_bal_int_');
+        file_put_contents($tmpBal, $balanceBytes);
+        $zipBal = new ZipArchive;
+        $this->assertTrue($zipBal->open($tmpBal) === true);
+        try {
+            $sheet3 = html_entity_decode((string) $zipBal->getFromName('xl/worksheets/sheet3.xml'), ENT_XML1 | ENT_QUOTES, 'UTF-8');
+            $sheet4 = html_entity_decode((string) $zipBal->getFromName('xl/worksheets/sheet4.xml'), ENT_XML1 | ENT_QUOTES, 'UTF-8');
+            $this->assertStringContainsString('s="15"><f>SUMIF(B5:B6,"Venta de producto lácteo",E5:E6)</f>', $sheet3);
+            $this->assertStringContainsString('s="15"><f>SUMIF(B5:B6,"<>Venta de producto lácteo",E5:E6)</f>', $sheet3);
+            $this->assertStringContainsString('s="15"><f>SUM(G5:G', $sheet4);
+            $this->assertStringContainsString('s="15"><f>SUM(I5:I', $sheet4);
+        } finally {
+            $zipBal->close();
+            @unlink($tmpBal);
         }
     }
 }

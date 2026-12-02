@@ -50,34 +50,36 @@
 
       @if($usuario->tienePermiso('acopio.editar'))
       <div id="subtab-acopios" role="tabpanel" aria-labelledby="tab-btn-subtab-acopios" class="subtab-panel" @if($primeraSubtab !== 'subtab-acopios') hidden @endif>
-        <div class="tabla-region">
+        <div class="tabla-region" role="region" aria-label="Entregas de hoy" data-i18n-aria="modal.tab_acopios" tabindex="0">
           <table class="tabla-plana" style="min-width: 480px;">
-            <thead><tr><th data-i18n="m1.col_time">Hora</th><th data-i18n="m1.col_producer">Productor</th><th class="num" data-i18n="m1.col_liters">Litros</th><th data-i18n="m1.col_quality">Calidad</th><th data-i18n="m1.col_actions">Corregir</th></tr></thead>
+            <thead><tr><th scope="col" data-i18n="m1.col_time">Hora</th><th scope="col" data-i18n="m1.col_producer">Productor</th><th scope="col" class="num" data-i18n="m1.col_liters">Litros</th><th scope="col" data-i18n="m1.col_quality">Calidad</th><th scope="col" data-i18n="m1.col_actions">Corregir</th></tr></thead>
             <tbody>
               @forelse($acopiosHoy as $a)
                 <tr>
                   <td class="num-tabular">{{ substr($a->hora, 0, 5) }}</td>
                   <td>{{ $a->proveedor->nombre }}</td>
-                  <td class="num"><strong>{{ number_format($a->litros, 1) }} L</strong></td>
+                  <td class="num num-tabular"><strong>{{ number_format($a->litros, 1) }} L</strong></td>
                   <td><span data-i18n="calidad.state_{{ $a->calidad }}">{{ $a->calidad }}</span></td>
-                  <td style="display: flex; gap: 0.35rem;">
-                    @if($a->lote_id !== null)
-                      <span class="chip chip-celeste" data-i18n="m1.locked_in_batch">En lote (protegida)</span>
-                    @else
-                      <button type="button" class="btn-micro js-edit-acopio"
-                        data-id="{{ $a->id }}"
-                        data-proveedor="{{ $a->proveedor_id }}"
-                        data-litros="{{ $a->litros }}"
-                        data-calidad="{{ $a->calidad }}"
-                        data-metodo="{{ $a->metodo }}"
-                        data-fecha="{{ $a->fecha?->format('Y-m-d') }}"
-                        data-hora="{{ substr($a->hora, 0, 5) }}"
-                        data-frase="{{ $a->frase_dictada ?? '' }}" data-i18n="common.edit">Editar</button>
-                      <form method="POST" action="{{ route('panel.acopio.delete', $a->id) }}" class="js-confirm-form" data-confirm-kind="delete" data-detalle-tipo="acopio" data-detalle-nombre="{{ $a->proveedor->nombre ?? '' }}" data-litros="{{ number_format($a->litros, 1) }}" data-detalle="acopio de {{ $a->proveedor->nombre }}">
-                        @csrf @method('DELETE')
-                        <button type="submit" class="btn-micro btn-micro-danger" data-i18n="common.erase">Borrar</button>
-                      </form>
-                    @endif
+                  <td>
+                    <div style="display: flex; gap: 0.35rem; flex-wrap: wrap;">
+                      @if($a->lote_id !== null)
+                        <span class="chip chip-celeste" data-i18n="m1.locked_in_batch">En lote (protegida)</span>
+                      @else
+                        <button type="button" class="btn-micro js-edit-acopio"
+                          data-id="{{ $a->id }}"
+                          data-proveedor="{{ $a->proveedor_id }}"
+                          data-litros="{{ $a->litros }}"
+                          data-calidad="{{ $a->calidad }}"
+                          data-metodo="{{ $a->metodo }}"
+                          data-fecha="{{ $a->fecha?->format('Y-m-d') }}"
+                          data-hora="{{ substr($a->hora, 0, 5) }}"
+                          data-frase="{{ $a->frase_dictada ?? '' }}" data-i18n="common.edit">Editar</button>
+                        <form method="POST" action="{{ route('panel.acopio.delete', $a->id) }}" class="js-confirm-form" data-confirm-kind="delete" data-detalle-tipo="acopio" data-detalle-nombre="{{ $a->proveedor->nombre ?? '' }}" data-litros="{{ number_format($a->litros, 1) }}" data-detalle="acopio de {{ $a->proveedor->nombre }}">
+                          @csrf @method('DELETE')
+                          <button type="submit" class="btn-micro btn-micro-danger" data-i18n="common.erase">Borrar</button>
+                        </form>
+                      @endif
+                    </div>
                   </td>
                 </tr>
               @empty
@@ -91,15 +93,15 @@
 
       @if($usuario->tienePermiso('finanzas.editar'))
       <div id="subtab-movimientos" role="tabpanel" aria-labelledby="tab-btn-subtab-movimientos" class="subtab-panel" @if($primeraSubtab !== 'subtab-movimientos') hidden @endif>
-        <div class="tabla-region">
+        <div class="tabla-region" role="region" aria-label="Movimientos y ventas" data-i18n-aria="modal.tab_movs" tabindex="0">
           <table class="tabla-plana" style="min-width: 480px;">
-            <thead><tr><th data-i18n="m4.col_type">Tipo</th><th data-i18n="m4.col_concept">Concepto</th><th class="num" data-i18n="m4.col_amount">Monto</th><th data-i18n="m1.col_actions">Corregir</th></tr></thead>
+            <thead><tr><th scope="col" data-i18n="m4.col_type">Tipo</th><th scope="col" data-i18n="m4.col_concept">Concepto</th><th scope="col" class="num" data-i18n="m4.lbl_amount">Monto (S/)</th><th scope="col" data-i18n="m1.col_actions">Corregir</th></tr></thead>
             <tbody>
               @forelse($movimientos as $m)
                 <tr>
                   <td data-i18n="m4.mov_type_{{ $m->tipo }}">{{ $tiposMovLabels[$m->tipo] ?? $m->tipo }}</td>
                   <td>{{ $m->concepto }}</td>
-                  <td class="num">S/ {{ number_format($m->monto, 2) }}</td>
+                  <td class="num num-tabular">S/ {{ number_format($m->monto, 2) }}</td>
                   <td>
                     <button type="button" class="btn-micro js-edit-mov"
                       data-id="{{ $m->id }}"
@@ -141,13 +143,13 @@
           </div>
           <button type="submit" class="btn btn-ocean btn-compacto" data-i18n="modal.add_short">+ Agregar</button>
         </form>
-        <div class="tabla-region">
+        <div class="tabla-region" role="region" aria-label="Ganaderos" data-i18n-aria="modal.tab_farmers" tabindex="0">
           <table class="tabla-plana" style="min-width: 440px;">
-            <thead><tr><th data-i18n="m4.col_code">Código</th><th data-i18n="m6.col_name">Nombre</th><th data-i18n="m4.col_sector">Sector</th><th data-i18n="m1.col_actions">Acciones</th></tr></thead>
+            <thead><tr><th scope="col" data-i18n="m4.col_code">Código</th><th scope="col" data-i18n="m6.col_name">Nombre</th><th scope="col" data-i18n="m4.col_sector">Sector</th><th scope="col" data-i18n="m1.col_actions">Acciones</th></tr></thead>
             <tbody>
               @foreach($proveedores as $pr)
                 <tr>
-                  <td>{{ $pr->codigo }}</td>
+                  <td class="num-tabular">{{ $pr->codigo }}</td>
                   <td><strong>{{ $pr->nombre }}</strong></td>
                   <td>{{ $pr->sector }}</td>
                   <td>

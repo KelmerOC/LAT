@@ -1,7 +1,8 @@
 <section id="sec-estadisticas" class="tab-panel" aria-label="Estadísticas comparativas y ranking" data-i18n-aria="m5.section_aria" hidden>
   @php
     $lider = $estadisticas['planta_lider'];
-    $maxVentas = max(1, (float) ($estadisticas['ranking_plantas']->max('ventas_monto') ?? 1));
+    $rawMaxVentas = (float) ($estadisticas['ranking_plantas']->max('ventas_monto') ?? 0);
+    $maxVentas = $rawMaxVentas > 0 ? $rawMaxVentas : 1.0;
   @endphp
 
   <div class="panel-card" style="margin-bottom: 1.5rem;">
@@ -111,23 +112,23 @@
   <div class="panel-grid-eq">
     <div class="panel-card">
       <h3 data-i18n="m5.top_producers">Productores con mayor entrega en esta planta</h3>
-      <div class="tabla-region" tabindex="0" style="margin-top: 0.75rem;">
+      <div class="tabla-region" role="region" aria-label="Productores con mayor entrega en esta planta" data-i18n-aria="m5.top_producers" tabindex="0" style="margin-top: 0.75rem;">
         <table class="tabla-plana" style="min-width: 420px;">
           <thead>
             <tr>
-              <th data-i18n="dash.col_producer">Productor</th>
-              <th class="num" data-i18n="dash.col_deliveries">Entregas</th>
-              <th class="num" data-i18n="dash.col_liters">Litros</th>
-              <th class="num">%</th>
+              <th scope="col" data-i18n="dash.col_producer">Productor</th>
+              <th scope="col" class="num" data-i18n="dash.col_deliveries">Entregas</th>
+              <th scope="col" class="num" data-i18n="dash.col_liters">Litros</th>
+              <th scope="col" class="num">%</th>
             </tr>
           </thead>
           <tbody>
             @forelse($estadisticas['top_productores'] as $tp)
               <tr>
                 <td><strong>{{ $tp->nombre }}</strong><small>{{ $tp->sector }}</small></td>
-                <td class="num">{{ $tp->entregas }}</td>
-                <td class="num"><strong>{{ number_format($tp->litros, 1) }} L</strong></td>
-                <td class="num">{{ $tp->porcentaje }}%</td>
+                <td class="num num-tabular">{{ $tp->entregas }}</td>
+                <td class="num num-tabular"><strong>{{ number_format($tp->litros, 1) }} L</strong></td>
+                <td class="num num-tabular">{{ number_format($tp->porcentaje, 1) }}%</td>
               </tr>
             @empty
               <tr><td colspan="4" style="text-align: center; padding: 1.5rem;" data-i18n="m5.no_deliveries">Sin entregas en el período.</td></tr>

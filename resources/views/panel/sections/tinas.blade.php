@@ -202,7 +202,7 @@
               @csrf
               <div style="flex: 1;">
                 <label class="form-label" style="font-size: 0.78rem;" for="moldes-{{ $lote->id }}" data-i18n="m3.lbl_molds_obtained">Moldes obtenidos (para cerrar lote)</label>
-                <input type="number" min="0" id="moldes-{{ $lote->id }}" name="moldes" class="input-lat" value="{{ $tRec['moldes_estimados'] }}" style="min-height: 42px; padding: 0.45rem 0.65rem;">
+                <input type="number" min="1" id="moldes-{{ $lote->id }}" name="moldes" class="input-lat" value="{{ max(1, (int) $tRec['moldes_estimados']) }}" style="min-height: 42px; padding: 0.45rem 0.65rem;">
               </div>
               <button type="submit" class="btn btn-verde btn-compacto" data-i18n="m3.finish_batch">Finalizar lote</button>
             </form>

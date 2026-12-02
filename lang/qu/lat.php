@@ -210,5 +210,12 @@ return [
     'admin_ops_enabled' => 'Kay yaykuypaq llank\'ay muduqa kichasqañam.',
     'admin_ops_disabled' => 'Llank\'ay muduqa wisq\'asqañam.',
 
+    // Sapanchasqa Excel apachiy
+    'custom_excel_invalid_recipient' => 'Akllasqa chaskiqqa manam kay plantap allin llank\'aqninchu.',
+    'custom_excel_invalid_file' => 'Willañiqiqa manam allin Excel utaq CSV-chu (.xlsx, .xls, .csv) utaq mana saqisqa qillqayuqmi.',
+    'custom_excel_notif_title' => 'Sapanchasqa Excel · :plant',
+    'custom_excel_notif_msg' => ':sender qamman apachimun kayta: :file',
+    'custom_excel_sent' => 'Sapanchasqa Excel willañiqiqa :recipient-man apachisqañam.',
+
     'excel_zip_error' => "Manam atikurqanchu XLSX willañiqip ':name' yaykunan ñit'iyta.",
 ];

@@ -149,14 +149,14 @@
         @endif
       </div>
 
-      <div class="tabla-region" style="margin-bottom: 1rem;">
+      <div class="tabla-region" role="region" aria-label="Ocupación térmica actual" data-i18n-aria="dash.tinas_only_sub" tabindex="0" style="margin-bottom: 1rem;">
         <table class="tabla-plana" style="min-width: 460px;">
           <thead>
             <tr>
-              <th data-i18n="dash.col_vat">Tina</th>
-              <th data-i18n="dash.col_thermal">Estado térmico</th>
-              <th class="num" data-i18n="dash.col_temp">Temp.</th>
-              <th data-i18n="dash.col_occ">Ocupación</th>
+              <th scope="col" data-i18n="dash.col_vat">Tina</th>
+              <th scope="col" data-i18n="dash.col_thermal">Estado térmico</th>
+              <th scope="col" class="num" data-i18n="dash.col_temp">Temp.</th>
+              <th scope="col" data-i18n="dash.col_occ">Ocupación</th>
             </tr>
           </thead>
           <tbody>
@@ -180,14 +180,14 @@
                     {{ $estadosTinaDash[$tr->estado] ?? str_replace('_', ' ', $tr->estado) }}
                   </span>
                 </td>
-                <td class="num">{{ $tr->temp !== null ? number_format($tr->temp, 1).' °C' : '—' }}</td>
-                <td style="min-width: 130px;">
-                  <div style="display: flex; justify-content: space-between; font-size: 0.78rem;">
-                    <span>{{ number_format($tr->litros, 0) }}/{{ number_format($tr->capacidad, 0) }} L</span>
+                <td class="num num-tabular">{{ $tr->temp !== null ? number_format($tr->temp, 1).' °C' : '—' }}</td>
+                <td class="num-tabular" style="min-width: 130px;">
+                  <div class="num-tabular" style="display: flex; justify-content: space-between; font-size: 0.78rem;">
+                    <span class="num-tabular">{{ number_format($tr->litros, 1) }}/{{ number_format($tr->capacidad, 0) }} L</span>
                     <strong>{{ $tr->ocupacion }}%</strong>
                   </div>
                   <div class="dash-progress-track">
-                    <div class="dash-progress-fill {{ $tr->apta_cuajo ? 'is-verde' : '' }}" style="width: {{ $tr->ocupacion }}%;"></div>
+                    <div class="dash-progress-fill {{ $tr->apta_cuajo ? 'is-verde' : '' }}" style="width: {{ min(100, max(0, $tr->ocupacion)) }}%;"></div>
                   </div>
                 </td>
               </tr>
@@ -200,24 +200,24 @@
 
       @if($usuario->tienePermiso('dashboard.ver_red') && $dashboardData['ranking_plantas']->isNotEmpty())
         <h3 style="font-size: 0.95rem; margin: 0.75rem 0 0.5rem;" data-i18n="dash.rank_plants_title">Ranking de ventas por planta</h3>
-        <div class="tabla-region">
+        <div class="tabla-region" role="region" aria-label="Ranking de ventas por planta" data-i18n-aria="dash.rank_plants_title" tabindex="0">
           <table class="tabla-plana" style="min-width: 460px;">
             <thead>
               <tr>
-                <th data-i18n="dash.col_plant">Planta</th>
-                <th class="num" data-i18n="dash.col_liters">Litros</th>
-                <th class="num" data-i18n="dash.col_sales">Ventas (S/)</th>
-                <th data-i18n="dash.col_share">Participación</th>
+                <th scope="col" data-i18n="dash.col_plant">Planta</th>
+                <th scope="col" class="num" data-i18n="dash.col_liters">Litros</th>
+                <th scope="col" class="num" data-i18n="dash.col_sales">Ventas (S/)</th>
+                <th scope="col" data-i18n="dash.col_share">Participación</th>
               </tr>
             </thead>
             <tbody>
               @foreach($dashboardData['ranking_plantas'] as $rp)
                 <tr>
                   <td><strong>{{ $rp->nombre }}</strong><small>{{ $rp->ubicacion }}</small></td>
-                  <td class="num">{{ number_format($rp->litros_acopiados, 1) }} L</td>
-                  <td class="num"><strong>S/ {{ number_format($rp->ventas_monto, 2) }}</strong></td>
+                  <td class="num num-tabular">{{ number_format($rp->litros_acopiados, 1) }} L</td>
+                  <td class="num num-tabular"><strong>S/ {{ number_format($rp->ventas_monto, 2) }}</strong></td>
                   <td style="min-width: 120px;">
-                    <div style="font-size: 0.78rem; font-weight: 700;">{{ $rp->participacion_pct }}%</div>
+                    <div class="num-tabular" style="font-size: 0.78rem; font-weight: 700;">{{ number_format($rp->participacion_pct, 1) }}%</div>
                     <div class="dash-progress-track">
                       <div class="dash-progress-fill is-ember" style="width: {{ min(100, $rp->participacion_pct) }}%;"></div>
                     </div>
@@ -229,23 +229,23 @@
         </div>
       @elseif($dashboardData['top_productores']->isNotEmpty())
         <h3 style="font-size: 0.95rem; margin: 0.75rem 0 0.5rem;" data-i18n="dash.top_prod_title">Top ganaderos del período</h3>
-        <div class="tabla-region">
+        <div class="tabla-region" role="region" aria-label="Top ganaderos del período" data-i18n-aria="dash.top_prod_title" tabindex="0">
           <table class="tabla-plana" style="min-width: 420px;">
             <thead>
               <tr>
-                <th data-i18n="dash.col_producer">Productor</th>
-                <th class="num" data-i18n="dash.col_deliveries">Entregas</th>
-                <th class="num" data-i18n="dash.col_liters">Litros</th>
-                <th class="num" data-i18n="dash.col_share_prod">Aporte</th>
+                <th scope="col" data-i18n="dash.col_producer">Productor</th>
+                <th scope="col" class="num" data-i18n="dash.col_deliveries">Entregas</th>
+                <th scope="col" class="num" data-i18n="dash.col_liters">Litros</th>
+                <th scope="col" class="num" data-i18n="dash.col_share_prod">Aporte</th>
               </tr>
             </thead>
             <tbody>
               @foreach($dashboardData['top_productores']->take(4) as $tp)
                 <tr>
                   <td><strong>{{ $tp->nombre }}</strong><small>{{ $tp->sector }}</small></td>
-                  <td class="num">{{ $tp->entregas }}</td>
-                  <td class="num"><strong>{{ number_format($tp->litros, 1) }} L</strong></td>
-                  <td class="num">{{ $tp->porcentaje }}%</td>
+                  <td class="num num-tabular">{{ $tp->entregas }}</td>
+                  <td class="num num-tabular"><strong>{{ number_format($tp->litros, 1) }} L</strong></td>
+                  <td class="num num-tabular">{{ number_format($tp->porcentaje, 1) }}%</td>
                 </tr>
               @endforeach
             </tbody>

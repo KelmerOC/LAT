@@ -612,6 +612,24 @@
           tr('confirm.send_excel_suffix', ' con notificación verde inmediata?')
         );
         customMsgRendered = true;
+      } else if (kind === 'send_custom_excel') {
+        const destEl = form.querySelector('#rep-custom-destinatario');
+        const fileEl = form.querySelector('#rep-custom-archivo');
+        const destNombre = destEl?.selectedOptions?.[0]?.textContent?.trim() || tr('m4.lbl_custom_recipient', 'Destinatario');
+        const rawPath = fileEl?.value || '';
+        const archivoNombre = fileEl?.files?.[0]?.name || (rawPath ? rawPath.split(/[/\\]/).pop() : '') || 'archivo.xlsx';
+        if (confirmBadgeEl) {
+          confirmBadgeEl.className = 'confirm-status-notice is-verde';
+          confirmBadgeEl.textContent = tr('confirm.send_custom_excel_badge', 'ENVIAR EXCEL PERSONALIZADO');
+          confirmBadgeEl.hidden = false;
+        }
+        if (btnConfirmar) btnConfirmar.className = 'btn btn-verde';
+        setConfirmMsgBold(
+          tr('confirm.send_custom_excel_prefix', '¿Enviar el archivo '),
+          `${archivoNombre} → ${destNombre}`,
+          tr('confirm.send_custom_excel_suffix', ' con aviso verde inmediato?')
+        );
+        customMsgRendered = true;
       } else if (kind === 'review_excel') {
         const archivo = form.dataset.archivo || 'reporte.xlsx';
         if (confirmBadgeEl) {
@@ -1304,7 +1322,7 @@
             }
           });
           if (litrosTotalInput) {
-            litrosTotalInput.value = totalLitros > 0 ? totalLitros.toFixed(1) : '0';
+            litrosTotalInput.value = totalLitros > 0 ? Number(totalLitros.toFixed(2)).toString() : '0';
           }
         } else if (litrosTotalInput) {
           totalLitros = parseFloat(litrosTotalInput.value || '0') || 0;
@@ -1325,14 +1343,15 @@
         }
 
         const capacidad = parseFloat(capInput?.value || formIniciar.dataset.tinaCapacidad || '0') || 0;
+        const totalRedondeado = Math.round(totalLitros * 100) / 100;
         if (litrosResumenEl) {
-          const over = capacidad > 0 && totalLitros > capacidad;
+          const over = capacidad > 0 && totalRedondeado > capacidad;
           litrosResumenEl.classList.toggle('is-over', over);
           if (over) {
             litrosResumenEl.textContent = tr(
               'modal.milk_over_cap',
               'El volumen seleccionado ({litros} L) supera la capacidad de la tina ({cap} L).',
-              { litros: totalLitros.toFixed(1), cap: capacidad }
+              { litros: totalRedondeado.toFixed(2), cap: capacidad }
             );
           } else {
             const unitLbl = tr('m3.deliveries_count', 'entregas');

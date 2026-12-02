@@ -166,7 +166,7 @@
                   <td class="num-tabular">{{ $acopio->fecha?->format('d/m/Y') }}</td>
                   <td class="num-tabular">{{ substr($acopio->hora, 0, 5) }}</td>
                   <td><strong>{{ $acopio->proveedor->nombre }}</strong><small>{{ $acopio->proveedor->sector }}</small>@if($acopio->metodo === 'voz' && !empty($acopio->frase_dictada))<small class="acopio-frase-mini">“{{ $acopio->frase_dictada }}”</small>@endif</td>
-                  <td class="num" style="font-size: 1.1rem;">{{ number_format($acopio->litros, 1) }}</td>
+                  <td class="num num-tabular" style="font-size: 1.1rem;">{{ number_format($acopio->litros, 1) }} L</td>
                   <td>
                     @if($acopio->metodo === 'voz')
                       <span class="chip chip-celeste">{!! $icoMicS !!} <span data-i18n="common.voice">Voz</span></span>

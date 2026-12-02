@@ -204,9 +204,6 @@ class ExcelExportService
         $filas = $ventas->map(function (object $venta) use ($productos, $canales): array {
             $cantidad = max(0, (int) ($venta->cantidad_unidades ?? 0));
             $monto = round((float) ($venta->monto ?? 0), 2);
-            if ($cantidad === 0 && $monto > 0) {
-                $cantidad = 1;
-            }
             $pUnit = $venta->precio_unitario !== null
                 ? round((float) $venta->precio_unitario, 2)
                 : ($cantidad > 0 ? round($monto / $cantidad, 2) : 0.0);
@@ -249,9 +246,6 @@ class ExcelExportService
         $filas = $sueldos->map(function (object $mov) use ($categorias): array {
             $cantidad = max(0, (int) ($mov->cantidad_unidades ?? 0));
             $monto = round((float) ($mov->monto ?? 0), 2);
-            if ($cantidad === 0 && $monto > 0) {
-                $cantidad = 1;
-            }
             $tarifa = $mov->precio_unitario !== null
                 ? round((float) $mov->precio_unitario, 2)
                 : ($cantidad > 0 ? round($monto / $cantidad, 2) : 0.0);
@@ -343,7 +337,7 @@ class ExcelExportService
                 $this->cellText("B{$r}", ($lastDataRow - 4).' registros', 10),
                 $this->cellText("C{$r}", '', 10),
                 $this->cellText("D{$r}", '', 10),
-                $this->cellFormula("E{$r}", "SUM(E5:E{$lastDataRow})", $sumCant, 12),
+                $this->cellFormula("E{$r}", "SUM(E5:E{$lastDataRow})", $sumCant, 15),
                 $this->cellText("F{$r}", '-', 10),
                 $this->cellFormula("G{$r}", "SUM(G5:G{$lastDataRow})", round($sumTotal, 2), 11),
             ], 22);
@@ -504,7 +498,7 @@ class ExcelExportService
                 $this->cellText("B{$filaIngresos}", __('lat.excel_income_desc'), 10),
                 $this->cellText("C{$filaIngresos}", '', 10),
                 $this->cellText("D{$filaIngresos}", __('lat.excel_movements_count', ['count' => $lastDataRow - 4]), 10),
-                $this->cellFormula("E{$filaIngresos}", "SUMIF(B5:B{$lastDataRow},\"{$ventaFormula}\",E5:E{$lastDataRow})", $sumUnidadesIngresos, 12),
+                $this->cellFormula("E{$filaIngresos}", "SUMIF(B5:B{$lastDataRow},\"{$ventaFormula}\",E5:E{$lastDataRow})", $sumUnidadesIngresos, 15),
                 $this->cellFormula("F{$filaIngresos}", "SUMIF(B5:B{$lastDataRow},\"{$ventaFormula}\",F5:F{$lastDataRow})", round($sumIngresos, 2), 11),
             ], 22);
 
@@ -513,7 +507,7 @@ class ExcelExportService
                 $this->cellText("B{$filaEgresos}", __('lat.excel_expenses_desc'), 10),
                 $this->cellText("C{$filaEgresos}", '', 10),
                 $this->cellText("D{$filaEgresos}", '', 10),
-                $this->cellFormula("E{$filaEgresos}", "SUMIF(B5:B{$lastDataRow},\"<>{$ventaFormula}\",E5:E{$lastDataRow})", $sumUnidadesEgresos, 12),
+                $this->cellFormula("E{$filaEgresos}", "SUMIF(B5:B{$lastDataRow},\"<>{$ventaFormula}\",E5:E{$lastDataRow})", $sumUnidadesEgresos, 15),
                 $this->cellFormula("F{$filaEgresos}", "SUMIF(B5:B{$lastDataRow},\"<>{$ventaFormula}\",F5:F{$lastDataRow})", round($sumEgresos, 2), 11),
             ], 22);
 
@@ -594,9 +588,9 @@ class ExcelExportService
                 $this->cellText("D{$r}", '', 10),
                 $this->cellFormula("E{$r}", "SUM(E5:E{$lastDataRow})", $sumVentas, 11),
                 $this->cellNum("F{$r}", $sumVentas > 0 ? 100.0 : 0.0, 12),
-                $this->cellFormula("G{$r}", "SUM(G5:G{$lastDataRow})", (int) $rankingPlantas->sum('ventas_unidades'), 12),
+                $this->cellFormula("G{$r}", "SUM(G5:G{$lastDataRow})", (int) $rankingPlantas->sum('ventas_unidades'), 15),
                 $this->cellFormula("H{$r}", "SUM(H5:H{$lastDataRow})", $sumLitros, 12),
-                $this->cellFormula("I{$r}", "SUM(I5:I{$lastDataRow})", $sumMoldes, 12),
+                $this->cellFormula("I{$r}", "SUM(I5:I{$lastDataRow})", $sumMoldes, 15),
             ], 22);
             $autoFilterRef = "A4:I{$lastDataRow}";
         }
@@ -805,7 +799,7 @@ class ExcelExportService
             .'<border><left style="thin"><color rgb="FF0A2F4D"/></left><right style="thin"><color rgb="FF0A2F4D"/></right><top style="medium"><color rgb="FF0A2F4D"/></top><bottom style="medium"><color rgb="FF0A2F4D"/></bottom></border>'
             .'</borders>'
             .'<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
-            .'<cellXfs count="15">'
+            .'<cellXfs count="16">'
             .'<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
             .'<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
             .'<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
@@ -821,6 +815,7 @@ class ExcelExportService
             .'<xf numFmtId="164" fontId="4" fillId="4" borderId="2" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"><alignment horizontal="right" vertical="center"/></xf>'
             .'<xf numFmtId="166" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"><alignment horizontal="right" vertical="center"/></xf>'
             .'<xf numFmtId="166" fontId="0" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1"><alignment horizontal="right" vertical="center"/></xf>'
+            .'<xf numFmtId="166" fontId="4" fillId="4" borderId="2" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"><alignment horizontal="right" vertical="center"/></xf>'
             .'</cellXfs>'
             .'</styleSheet>';
     }

@@ -210,5 +210,12 @@ return [
     'admin_ops_enabled' => 'Modo operativo activado para esta sesión.',
     'admin_ops_disabled' => 'Modo operativo desactivado.',
 
+    // Envío de Excel personalizado
+    'custom_excel_invalid_recipient' => 'El destinatario seleccionado no es un usuario válido de esta planta.',
+    'custom_excel_invalid_file' => 'El archivo no es un Excel o CSV válido (.xlsx, .xls, .csv) o contiene contenido no permitido.',
+    'custom_excel_notif_title' => 'Excel personalizado · :plant',
+    'custom_excel_notif_msg' => ':sender te envió :file',
+    'custom_excel_sent' => 'Archivo Excel personalizado enviado a :recipient.',
+
     'excel_zip_error' => "No se pudo comprimir la entrada ':name' del archivo XLSX.",
 ];

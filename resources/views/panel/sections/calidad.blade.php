@@ -77,7 +77,7 @@
               <tr>
                 <td class="num-tabular">{{ $acopio->fecha?->format('d/m/Y') }}<small>{{ substr($acopio->hora, 0, 5) }}</small></td>
                 <td><strong>{{ $acopio->proveedor->nombre }}</strong><small>{{ $acopio->proveedor->codigo }}</small></td>
-                <td class="num" style="font-size: 1.1rem;">{{ number_format($acopio->litros, 1) }} L</td>
+                <td class="num num-tabular" style="font-size: 1.1rem;">{{ number_format($acopio->litros, 1) }} L</td>
                 <td>
                   @if($acopio->calidad === 'buena')
                     <span class="chip chip-verde">{!! $icoOk !!} <span data-i18n="m2.status_good">Óptima</span></span>

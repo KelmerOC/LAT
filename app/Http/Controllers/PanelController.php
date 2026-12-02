@@ -188,20 +188,20 @@ class PanelController extends Controller
      */
     private function resolverFiltrosLiquidacion(Request $request, string $defDesde, string $defHasta): array
     {
-        $desde = $this->normalizarFechaFiltro($request->query('liq_desde'), $defDesde);
-        $hasta = $this->normalizarFechaFiltro($request->query('liq_hasta'), $defHasta);
+        $desde = $this->normalizarFechaFiltro($request->input('liq_desde', $request->query('liq_desde')), $defDesde);
+        $hasta = $this->normalizarFechaFiltro($request->input('liq_hasta', $request->query('liq_hasta')), $defHasta);
         if ($desde > $hasta) {
             [$desde, $hasta] = [$hasta, $desde];
         }
 
-        $provRaw = $request->query('liq_proveedor_id', '');
-        $estadoRaw = trim((string) $request->query('liq_estado', $request->query('liq_estado_pago', '')));
+        $provRaw = $request->input('liq_proveedor_id', $request->query('liq_proveedor_id', ''));
+        $estadoRaw = trim((string) $request->input('liq_estado', $request->input('liq_estado_pago', '')));
 
         return [
             'desde' => $desde,
             'hasta' => $hasta,
             'proveedor_id' => is_numeric($provRaw) && (int) $provRaw > 0 ? (int) $provRaw : '',
-            'sector' => trim((string) $request->query('liq_sector', '')),
+            'sector' => trim((string) $request->input('liq_sector', '')),
             'estado_pago' => in_array($estadoRaw, Liquidacion::ESTADOS_PAGO, true) ? $estadoRaw : '',
         ];
     }
@@ -254,9 +254,10 @@ class PanelController extends Controller
      * @param  array{desde?: string, hasta?: string, producto?: string, canal?: string, proveedor_id?: int|string}  $filtros
      * @return Collection<int, Liquidacion>
      */
-    private function consultarMovimientosVentas(int $plantaId, array $filtros, int $limit = 120): Collection
+    private function consultarMovimientosVentas(int $plantaId, array $filtros, int $limit = 120, bool $withProveedor = true): Collection
     {
-        $query = Liquidacion::with('proveedor:id,nombre')
+        $query = Liquidacion::query()
+            ->when($withProveedor, fn ($q) => $q->with('proveedor:id,nombre'))
             ->dePlanta($plantaId)
             ->whereIn('tipo', Liquidacion::TIPOS_VENTA);
 
@@ -276,9 +277,10 @@ class PanelController extends Controller
      * @param  array{desde?: string, hasta?: string, tipo?: string, proveedor_id?: int|string}  $filtros
      * @return Collection<int, Liquidacion>
      */
-    private function consultarMovimientosSueldos(int $plantaId, array $filtros, int $limit = 120): Collection
+    private function consultarMovimientosSueldos(int $plantaId, array $filtros, int $limit = 120, bool $withProveedor = true): Collection
     {
-        $query = Liquidacion::with('proveedor:id,nombre')
+        $query = Liquidacion::query()
+            ->when($withProveedor, fn ($q) => $q->with('proveedor:id,nombre'))
             ->dePlanta($plantaId)
             ->whereIn('tipo', Liquidacion::TIPOS_SUELDOS_PAGOS);
 
@@ -591,8 +593,9 @@ class PanelController extends Controller
                 $tTermica = $lote ? $this->service->evaluarTermica($lote->temperatura_actual) : null;
                 $tReceta = null;
                 if ($lote) {
-                    $claveReceta = ($lote->receta_nombre && isset($recetasBase[$lote->receta_nombre]))
-                        ? $lote->receta_nombre
+                    $recetaNorm = $lote->receta_nombre ? Tina::normalizarTipo($lote->receta_nombre) : '';
+                    $claveReceta = ($recetaNorm !== '' && isset($recetasBase[$recetaNorm]))
+                        ? $recetaNorm
                         : (isset($recetasBase[$tina->tipo]) ? $tina->tipo : 'principal_queso');
                     $dosif = $this->tinaWorkflow->dosificarConRecetaBase((float) $lote->litros, $recetasBase[$claveReceta]);
                     $tReceta = [
@@ -647,6 +650,7 @@ class PanelController extends Controller
         $reportesExcel = collect();
         $contadoresPlanta = collect();
         $destinatariosContables = collect();
+        $destinatariosExcelPersonalizado = collect();
 
         if ($puedeVerFinanzas) {
             $liquidaciones = $this->service->liquidarQuincena(
@@ -657,28 +661,29 @@ class PanelController extends Controller
                 $filtrosLiquidacion
             );
 
-            $hayFiltrosVentas = collect($filtrosVentas)->contains(fn ($v): bool => $v !== '' && $v !== null);
-            $hayFiltrosSueldos = collect($filtrosSueldos)->contains(fn ($v): bool => $v !== '' && $v !== null);
+            $ventasMovimientos = $this->consultarMovimientosVentas($plantaId, $filtrosVentas, 120, false);
+            $sueldosMovimientos = $this->consultarMovimientosSueldos($plantaId, $filtrosSueldos, 120, false);
+            $movimientos = $ventasMovimientos->merge($sueldosMovimientos)
+                ->sortByDesc(fn (Liquidacion $m): array => [$m->fecha?->format('Y-m-d') ?? '', $m->id])
+                ->values();
 
-            if (! $hayFiltrosVentas && ! $hayFiltrosSueldos) {
-                $movimientos = Liquidacion::with('proveedor:id,nombre')
-                    ->dePlanta($plantaId)
-                    ->where('tipo', '!=', 'quincena')
-                    ->latest('fecha')
-                    ->latest('id')
-                    ->limit(120)
-                    ->get();
-                $ventasMovimientos = $movimientos->where('tipo', 'venta_producto')->values();
-                $sueldosMovimientos = $movimientos->filter(
-                    fn (Liquidacion $m): bool => in_array($m->tipo, Liquidacion::TIPOS_SUELDOS_PAGOS, true)
-                )->values();
-            } else {
-                $ventasMovimientos = $this->consultarMovimientosVentas($plantaId, $filtrosVentas);
-                $sueldosMovimientos = $this->consultarMovimientosSueldos($plantaId, $filtrosSueldos);
-                $movimientos = $ventasMovimientos->merge($sueldosMovimientos)
-                    ->sortByDesc(fn (Liquidacion $m): array => [$m->fecha?->format('Y-m-d') ?? '', $m->id])
-                    ->values();
+            $proveedoresMovMap = $proveedores->keyBy('id');
+            $missingProvIds = $movimientos->pluck('proveedor_id')
+                ->filter()
+                ->unique()
+                ->reject(fn ($id): bool => $proveedoresMovMap->has((int) $id))
+                ->values()
+                ->all();
+
+            if ($missingProvIds !== []) {
+                $proveedoresMovMap = $proveedoresMovMap->union(
+                    Proveedor::whereIn('id', $missingProvIds)->get(['id', 'nombre'])->keyBy('id')
+                );
             }
+
+            $movimientos->each(function (Liquidacion $m) use ($proveedoresMovMap): void {
+                $m->setRelation('proveedor', $m->proveedor_id ? $proveedoresMovMap->get($m->proveedor_id) : null);
+            });
 
             $reportesExcel = ReporteExcel::with(['remitente:id,name,cargo', 'destinatario:id,name,cargo', 'proveedor:id,nombre'])
                 ->dePlanta($plantaId)
@@ -738,6 +743,12 @@ class PanelController extends Controller
 
                     return false;
                 })
+                ->values();
+
+            $destinatariosExcelPersonalizado = $contadoresBase
+                ->filter(fn (User $u): bool => $u->activo
+                    && $u->id !== $usuario->id
+                    && ((int) $u->planta_id === $plantaId || $u->cargo === 'administracion'))
                 ->values();
         }
 
@@ -825,6 +836,7 @@ class PanelController extends Controller
             'reportesExcel',
             'contadoresPlanta',
             'destinatariosContables',
+            'destinatariosExcelPersonalizado',
             'filtrosInformes',
             'informesPlanta',
             'modoOperativoAdmin',
@@ -1426,8 +1438,9 @@ class PanelController extends Controller
                 && ! isset($datos['cultivo_g'])
             ) {
                 $recetasBase = $planta->obtenerRecetasBase();
-                $claveReceta = ($lote->receta_nombre && isset($recetasBase[$lote->receta_nombre]))
-                    ? $lote->receta_nombre
+                $recetaNorm = $lote->receta_nombre ? Tina::normalizarTipo($lote->receta_nombre) : '';
+                $claveReceta = ($recetaNorm !== '' && isset($recetasBase[$recetaNorm]))
+                    ? $recetaNorm
                     : ($lote->tina && isset($recetasBase[$lote->tina->tipo]) ? $lote->tina->tipo : 'principal_queso');
                 $receta = $this->tinaWorkflow->dosificarConRecetaBase($litros, $recetasBase[$claveReceta]);
                 $cambios['cuajo_ml'] = $receta['cuajo_ml'];
@@ -2249,15 +2262,15 @@ class PanelController extends Controller
         } elseif ($solo === 'ventas') {
             $filtros = $this->resolverFiltrosVentas($request);
             $ventas = $this->consultarMovimientosVentas($planta->id, $filtros, 500);
-            $labelDesde = $filtros['desde'] !== '' ? $filtros['desde'] : $defDesde;
-            $labelHasta = $filtros['hasta'] !== '' ? $filtros['hasta'] : $defHasta;
+            $labelDesde = $filtros['desde'] !== '' ? $filtros['desde'] : ($ventas->min('fecha')?->format('Y-m-d') ?? $defDesde);
+            $labelHasta = $filtros['hasta'] !== '' ? $filtros['hasta'] : ($ventas->max('fecha')?->format('Y-m-d') ?? $defHasta);
             $xlsx = $this->excel->generarSoloVentasXlsx($planta, $labelDesde, $labelHasta, $ventas);
             $filename = "ventas_lat_{$slug}_{$fechaSufijo}.xlsx";
         } elseif ($solo === 'sueldos') {
             $filtros = $this->resolverFiltrosSueldos($request);
             $sueldos = $this->consultarMovimientosSueldos($planta->id, $filtros, 500);
-            $labelDesde = $filtros['desde'] !== '' ? $filtros['desde'] : $defDesde;
-            $labelHasta = $filtros['hasta'] !== '' ? $filtros['hasta'] : $defHasta;
+            $labelDesde = $filtros['desde'] !== '' ? $filtros['desde'] : ($sueldos->min('fecha')?->format('Y-m-d') ?? $defDesde);
+            $labelHasta = $filtros['hasta'] !== '' ? $filtros['hasta'] : ($sueldos->max('fecha')?->format('Y-m-d') ?? $defHasta);
             $xlsx = $this->excel->generarSoloSueldosXlsx($planta, $labelDesde, $labelHasta, $sueldos);
             $filename = "sueldos_pagos_lat_{$slug}_{$fechaSufijo}.xlsx";
         } else {
@@ -2391,6 +2404,172 @@ class PanelController extends Controller
         return back()->with('exito', "Reporte Excel ordenado enviado a {$destinatario->name}.");
     }
 
+    /**
+     * Valida de forma estricta y envía un archivo Excel o CSV personalizado a otro usuario autorizado de la planta.
+     */
+    public function enviarReporteExcelPersonalizado(Request $request): RedirectResponse
+    {
+        $planta = $this->resolverPlantaActiva($request);
+        $remitente = $request->user();
+
+        $datos = $request->validate([
+            'destinatario_id' => ['required', 'integer', 'exists:users,id'],
+            'archivo_excel' => ['required', 'file', 'max:10240'],
+            'proveedor_id' => ['nullable', Rule::exists('proveedores', 'id')->where('planta_id', $planta->id)],
+            'notas' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $destinatario = User::activos()
+            ->where('id', (int) $datos['destinatario_id'])
+            ->where(function ($q) use ($planta): void {
+                $q->where('planta_id', $planta->id)->orWhere('cargo', 'administracion');
+            })
+            ->first();
+
+        if (
+            ! $destinatario
+            || $destinatario->id === $remitente->id
+            || ((int) $destinatario->planta_id !== $planta->id && $destinatario->cargo !== 'administracion')
+        ) {
+            return back()->withErrors(['destinatario_id' => __('lat.custom_excel_invalid_recipient')]);
+        }
+
+        $file = $request->file('archivo_excel');
+        if (! $file || ! $file->isValid()) {
+            return back()->withErrors(['archivo_excel' => __('lat.custom_excel_invalid_file')]);
+        }
+
+        $ext = strtolower((string) $file->getClientOriginalExtension());
+        if (! in_array($ext, ['xlsx', 'xls', 'csv'], true)) {
+            return back()->withErrors(['archivo_excel' => __('lat.custom_excel_invalid_file')]);
+        }
+
+        $realPath = $file->getRealPath();
+        $head = $realPath !== false ? file_get_contents($realPath, false, null, 0, 8192) : false;
+        if ($head === false || ! $this->esContenidoExcelPersonalizadoValido($ext, $head)) {
+            return back()->withErrors(['archivo_excel' => __('lat.custom_excel_invalid_file')]);
+        }
+
+        $contenido = file_get_contents($realPath);
+        if ($contenido === false) {
+            return back()->withErrors(['archivo_excel' => __('lat.custom_excel_invalid_file')]);
+        }
+
+        $nombreSeguro = $this->sanitizarNombreArchivoExcel((string) $file->getClientOriginalName(), $ext);
+        $rutaArchivo = 'reportes_excel/personalizados/'.Str::uuid().'.'.$ext;
+
+        Storage::disk('local')->put($rutaArchivo, $contenido);
+
+        $hoy = Carbon::today()->toDateString();
+        $provId = ! empty($datos['proveedor_id']) ? (int) $datos['proveedor_id'] : null;
+        $notas = isset($datos['notas']) && trim((string) $datos['notas']) !== ''
+            ? trim((string) $datos['notas'])
+            : null;
+
+        $reporte = ReporteExcel::create([
+            'planta_id' => $planta->id,
+            'remitente_id' => $remitente->id,
+            'destinatario_id' => $destinatario->id,
+            'proveedor_id' => $provId,
+            'tipo_reporte' => 'excel_personalizado',
+            'fecha_desde' => $hoy,
+            'fecha_hasta' => $hoy,
+            'nombre_archivo' => $nombreSeguro,
+            'ruta_archivo' => $rutaArchivo,
+            'notas' => $notas,
+            'estado' => 'enviado',
+        ]);
+
+        $this->tinaWorkflow->notificar(
+            $planta->id,
+            'comunicacion_contable',
+            'finanzas',
+            __('lat.custom_excel_notif_title', ['plant' => $planta->codigo]),
+            __('lat.custom_excel_notif_msg', ['sender' => $remitente->name, 'file' => $nombreSeguro])
+                .($notas !== null ? " ({$notas})" : ''),
+            ['reporte_id' => $reporte->id, 'tipo_reporte' => 'excel_personalizado'],
+            $remitente->id,
+            $destinatario->id,
+            null,
+            'verde',
+            $destinatario->esAdmin()
+        );
+
+        $this->informes->registrarActividad(
+            $planta->id,
+            $remitente->id,
+            'finanzas',
+            'excel_personalizado_enviado',
+            "Archivo Excel personalizado ({$nombreSeguro}) enviado a {$destinatario->name}.",
+            ['reporte_id' => $reporte->id, 'destinatario_id' => $destinatario->id]
+        );
+
+        return back()->with('exito', __('lat.custom_excel_sent', ['recipient' => $destinatario->name]));
+    }
+
+    /**
+     * Valida la firma binaria o la integridad textual UTF-8 del archivo Excel o CSV cargado.
+     */
+    private function esContenidoExcelPersonalizadoValido(string $ext, string $head): bool
+    {
+        if ($ext === 'xlsx') {
+            return str_starts_with($head, "PK\x03\x04");
+        }
+
+        if ($ext === 'xls') {
+            return str_starts_with($head, "\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1");
+        }
+
+        if ($ext !== 'csv' || $head === '' || str_contains($head, "\x00") || ! mb_check_encoding($head, 'UTF-8')) {
+            return false;
+        }
+
+        $sinEspacios = ltrim($head);
+        if (str_starts_with($sinEspacios, "\xEF\xBB\xBF")) {
+            $sinEspacios = ltrim(substr($sinEspacios, 3));
+        }
+
+        if ($sinEspacios === '') {
+            return false;
+        }
+
+        $inicioMin = strtolower($sinEspacios);
+        foreach (['<?php', '<!doctype', '<html', '<script'] as $prefijoProhibido) {
+            if (str_starts_with($inicioMin, $prefijoProhibido)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Sanitiza el nombre original del archivo subido conservando una extensión permitida y un máximo de 180 caracteres.
+     */
+    private function sanitizarNombreArchivoExcel(string $originalName, string $ext): string
+    {
+        $base = basename(str_replace('\\', '/', $originalName));
+        $sinExt = preg_replace('/\.'.preg_quote($ext, '/').'$/i', '', $base) ?? $base;
+        $limpio = preg_replace('/[^A-Za-z0-9._-]+/', '_', $sinExt) ?? '';
+        $limpio = preg_replace('/\.{2,}/', '.', $limpio) ?? '';
+        $limpio = preg_replace('/-{2,}/', '-', $limpio) ?? '';
+        $limpio = preg_replace('/_{2,}/', '_', $limpio) ?? '';
+        $limpio = trim($limpio, '._-');
+
+        if ($limpio === '') {
+            $limpio = 'excel_personalizado';
+        }
+
+        $maxBaseLen = 180 - (strlen($ext) + 1);
+        $limpio = rtrim(substr($limpio, 0, $maxBaseLen), '._-');
+
+        if ($limpio === '') {
+            $limpio = 'excel_personalizado';
+        }
+
+        return $limpio.'.'.$ext;
+    }
+
     public function descargarReporteExcel(Request $request, int $id): Response
     {
         $planta = $this->resolverPlantaActiva($request);
@@ -2410,11 +2589,22 @@ class PanelController extends Controller
         }
 
         $contenido = Storage::disk('local')->get($reporte->ruta_archivo);
+        $ext = strtolower(pathinfo($reporte->ruta_archivo ?: $reporte->nombre_archivo, PATHINFO_EXTENSION));
+        $contentType = match ($ext) {
+            'xls' => 'application/vnd.ms-excel',
+            'csv' => 'text/csv; charset=UTF-8',
+            default => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        };
+        $safeName = str_replace(['"', '\\', '/', "\r", "\n"], '', (string) $reporte->nombre_archivo);
+        if ($safeName === '') {
+            $safeName = 'reporte.'.($ext !== '' ? $ext : 'xlsx');
+        }
 
         return response($contenido, 200, [
-            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            'Content-Disposition' => 'attachment; filename="'.$reporte->nombre_archivo.'"',
+            'Content-Type' => $contentType,
+            'Content-Disposition' => 'attachment; filename="'.$safeName.'"',
             'Cache-Control' => 'max-age=0',
+            'X-Content-Type-Options' => 'nosniff',
         ]);
     }
 
@@ -2509,6 +2699,7 @@ class PanelController extends Controller
 
         $movQuery = Liquidacion::with('proveedor:id,nombre')
             ->dePlanta($planta->id)
+            ->where('tipo', '!=', 'quincena')
             ->when($proveedorId !== null, fn ($q) => $q->where('proveedor_id', $proveedorId));
         $this->service->aplicarRangoFecha($movQuery, $desde, $hasta);
 

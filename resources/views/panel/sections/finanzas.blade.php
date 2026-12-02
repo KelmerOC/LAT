@@ -171,19 +171,19 @@
                     <td>{{ $liq->sector }}</td>
                     <td class="num num-tabular">
                       <label class="sr-only" for="liq-litros-{{ $idx }}">Litros {{ $liq->nombre }}</label>
-                      <input type="number" step="0.1" min="0" max="100000" id="liq-litros-{{ $idx }}" name="filas[{{ $idx }}][litros]" value="{{ number_format($liq->litros, 1, '.', '') }}" class="excel-cell-input js-liq-litros" disabled>
+                      <input type="number" step="0.01" min="0" max="100000" id="liq-litros-{{ $idx }}" name="filas[{{ $idx }}][litros]" value="{{ number_format($liq->litros, 2, '.', '') }}" class="excel-cell-input js-liq-litros" disabled>
                     </td>
-                    <td class="num">
+                    <td class="num num-tabular">
                       <label class="sr-only" for="liq-precio-{{ $idx }}">Precio/L {{ $liq->nombre }}</label>
                       <input type="number" step="0.01" min="0.5" max="20" id="liq-precio-{{ $idx }}" name="filas[{{ $idx }}][precio_litro]" value="{{ number_format($liq->precio_litro, 2, '.', '') }}" class="excel-cell-input js-liq-precio" list="lista-precios-litro" disabled>
                     </td>
                     <td class="num num-tabular js-liq-bruto">S/ {{ number_format($liq->bruto, 2) }}</td>
-                    <td class="num">
+                    <td class="num num-tabular">
                       <label class="sr-only" for="liq-adel-{{ $idx }}">Adelantos {{ $liq->nombre }}</label>
                       <input type="number" step="0.01" min="0" max="100000" id="liq-adel-{{ $idx }}" name="filas[{{ $idx }}][adelantos]" value="{{ number_format($liq->adelantos, 2, '.', '') }}" class="excel-cell-input js-liq-adelantos" disabled>
                     </td>
                     <td class="num num-tabular" style="color: var(--verde-text);">S/ 0.00</td>
-                    <td class="num num-tabular js-liq-neto" style="font-weight: 700; background: #f7fbfe;">S/ {{ number_format($liq->neto, 2) }}</td>
+                    <td class="num num-tabular js-liq-neto excel-cell-highlight" style="font-weight: 700;">S/ {{ number_format($liq->neto, 2) }}</td>
                     <td>
                       <label class="sr-only" for="liq-est-{{ $idx }}">Estado {{ $liq->nombre }}</label>
                       <select id="liq-est-{{ $idx }}" name="filas[{{ $idx }}][estado_pago]" class="excel-cell-select js-liq-estado" disabled>
@@ -203,11 +203,11 @@
                 <tr class="excel-totals-row">
                   <td colspan="3"><strong data-i18n="m4.totals">Totales del período</strong></td>
                   <td class="num num-tabular" id="liq-sum-litros">{{ number_format($sumLiqLitros, 1) }} L</td>
-                  <td class="num">—</td>
+                  <td class="num num-tabular">—</td>
                   <td class="num num-tabular" id="liq-sum-bruto">S/ {{ number_format($sumLiqBruto, 2) }}</td>
                   <td class="num num-tabular" id="liq-sum-adelantos">S/ {{ number_format($sumLiqAdel, 2) }}</td>
                   <td class="num num-tabular" style="color: var(--verde-text);">S/ 0.00</td>
-                  <td class="num num-tabular" id="liq-sum-neto" style="background: #f7fbfe;"><strong>S/ {{ number_format($sumLiqNeto, 2) }}</strong></td>
+                  <td class="num num-tabular" id="liq-sum-neto"><strong>S/ {{ number_format($sumLiqNeto, 2) }}</strong></td>
                   <td></td>
                 </tr>
               </tfoot>
@@ -387,9 +387,9 @@
                     @endif
                   </td>
                   <td>{{ $vm->concepto }}</td>
-                  <td class="num num-tabular">{{ $vm->cantidad_unidades ?? 0 }}</td>
+                  <td class="num num-tabular">{{ number_format((int) ($vm->cantidad_unidades ?? 0), 0) }}</td>
                   <td class="num num-tabular">S/ {{ number_format($pUnitV, 2) }}</td>
-                  <td class="num num-tabular" style="background: #f7fbfe;"><strong>S/ {{ number_format($vm->monto, 2) }}</strong></td>
+                  <td class="num num-tabular excel-cell-highlight"><strong>S/ {{ number_format($vm->monto, 2) }}</strong></td>
                   @if($usuario->tienePermiso('finanzas.editar'))
                     <td>
                       <div style="display: flex; gap: 0.35rem; flex-wrap: wrap;">
@@ -428,9 +428,9 @@
             <tfoot>
               <tr class="excel-totals-row">
                 <td colspan="4"><strong data-i18n="m4.totals_sales">Total ventas filtradas</strong></td>
-                <td class="num num-tabular" id="ventas-sum-cant">{{ $sumVentasCant }}</td>
-                <td class="num">—</td>
-                <td class="num num-tabular" id="ventas-sum-total" style="background: #f7fbfe;"><strong>S/ {{ number_format($sumVentasTotal, 2) }}</strong></td>
+                <td class="num num-tabular" id="ventas-sum-cant">{{ number_format($sumVentasCant, 0) }}</td>
+                <td class="num num-tabular">—</td>
+                <td class="num num-tabular" id="ventas-sum-total">S/ {{ number_format($sumVentasTotal, 2) }}</td>
                 @if($usuario->tienePermiso('finanzas.editar'))
                   <td></td>
                 @endif
@@ -573,9 +573,9 @@
                     @endif
                   </td>
                   <td>{{ $sm->concepto }}</td>
-                  <td class="num num-tabular">{{ $sm->cantidad_unidades ?? 0 }}</td>
+                  <td class="num num-tabular">{{ number_format((int) ($sm->cantidad_unidades ?? 0), 0) }}</td>
                   <td class="num num-tabular">S/ {{ number_format($tarifaS, 2) }}</td>
-                  <td class="num num-tabular" style="background: #f7fbfe;"><strong>S/ {{ number_format($sm->monto, 2) }}</strong></td>
+                  <td class="num num-tabular excel-cell-highlight"><strong>S/ {{ number_format($sm->monto, 2) }}</strong></td>
                   @if($usuario->tienePermiso('finanzas.editar'))
                     <td>
                       <div style="display: flex; gap: 0.35rem; flex-wrap: wrap;">
@@ -614,9 +614,9 @@
             <tfoot>
               <tr class="excel-totals-row">
                 <td colspan="4"><strong data-i18n="m4.totals_payroll">Total sueldos y pagos filtrados</strong></td>
-                <td class="num num-tabular" id="sueldos-sum-cant">{{ $sumSueldosCant }}</td>
-                <td class="num">—</td>
-                <td class="num num-tabular" id="sueldos-sum-total" style="background: #f7fbfe;"><strong>S/ {{ number_format($sumSueldosTotal, 2) }}</strong></td>
+                <td class="num num-tabular" id="sueldos-sum-cant">{{ number_format($sumSueldosCant, 0) }}</td>
+                <td class="num num-tabular">—</td>
+                <td class="num num-tabular" id="sueldos-sum-total">S/ {{ number_format($sumSueldosTotal, 2) }}</td>
                 @if($usuario->tienePermiso('finanzas.editar'))
                   <td></td>
                 @endif
@@ -680,6 +680,34 @@
       </div>
     @endif
 
+    @if($usuario->tieneAlgunPermiso(['finanzas.exportar', 'finanzas.enviar_excel']) && $destinatariosExcelPersonalizado->isNotEmpty())
+      <div id="card-enviar-excel-personalizado" class="panel-card on-fog" style="padding: 1.25rem; margin-bottom: 1.25rem;">
+        <h3 style="font-size: 1.1rem;" data-i18n="m4.custom_excel_title">Enviar archivo Excel propio</h3>
+        <p class="legal" data-i18n="m4.custom_excel_sub">Sube un archivo Excel o CSV propio (.xlsx, .xls, .csv) y envíalo al destinatario elegido con aviso verde en vivo.</p>
+
+        <form id="form-enviar-excel-personalizado" method="POST" action="{{ route('panel.reportes_excel.send_custom') }}" enctype="multipart/form-data" class="movimiento-form js-confirm-form" data-confirm-kind="send_custom_excel">
+          @csrf
+          <div class="form-grupo">
+            <label for="rep-custom-destinatario" class="form-label" data-i18n="m4.lbl_custom_recipient">Destinatario</label>
+            <select name="destinatario_id" id="rep-custom-destinatario" class="select-lat" required>
+              @foreach($destinatariosExcelPersonalizado as $dest)
+                <option value="{{ $dest->id }}">{{ $dest->name }} ({{ $dest->etiquetaCargo() }})</option>
+              @endforeach
+            </select>
+          </div>
+          <div class="form-grupo">
+            <label for="rep-custom-archivo" class="form-label" data-i18n="m4.lbl_custom_file">Archivo Excel (.xlsx, .xls, .csv)</label>
+            <input type="file" name="archivo_excel" id="rep-custom-archivo" class="input-lat" accept=".xlsx,.xls,.csv" required>
+          </div>
+          <div class="form-grupo">
+            <label for="rep-custom-notas" class="form-label" data-i18n="m4.lbl_custom_note">Nota opcional</label>
+            <input type="text" name="notas" id="rep-custom-notas" class="input-lat" maxlength="255" placeholder="Ej: Conciliación contable revisada" data-i18n-placeholder="m4.ph_custom_note">
+          </div>
+          <button type="submit" class="btn btn-verde" data-i18n="m4.btn_send_custom_excel">Enviar archivo Excel</button>
+        </form>
+      </div>
+    @endif
+
     @if($destinatariosContables->isNotEmpty())
       <div class="panel-card panel-card-verde on-fog" style="padding: 1.25rem; margin-bottom: 1.25rem;">
         <h3 style="font-size: 1.05rem;" data-i18n="m4.notif_accounting_title">Aviso contable directo (Notificación verde)</h3>
@@ -727,6 +755,10 @@
             </thead>
             <tbody>
               @forelse($reportesExcel as $rep)
+                @php
+                  $repExt = strtolower(pathinfo($rep->ruta_archivo ?: $rep->nombre_archivo, PATHINFO_EXTENSION));
+                  $repExt = in_array($repExt, ['xlsx', 'xls', 'csv'], true) ? $repExt : 'xlsx';
+                @endphp
                 <tr>
                   <td class="num-tabular">{{ $rep->created_at?->format('d/m/Y H:i') }}</td>
                   <td>
@@ -734,7 +766,11 @@
                     <small>{{ $rep->nombre_archivo }}</small>
                   </td>
                   <td>
-                    <span>{{ str_replace('_', ' ', ucfirst($rep->tipo_reporte)) }} ({{ $rep->fecha_desde?->format('d/m') }} - {{ $rep->fecha_hasta?->format('d/m/Y') }})</span>
+                    @if($rep->tipo_reporte === 'excel_personalizado')
+                      <span class="chip chip-verde" data-i18n="m4.rep_custom_excel">Excel personalizado</span>
+                    @else
+                      <span>{{ str_replace('_', ' ', ucfirst($rep->tipo_reporte)) }} ({{ $rep->fecha_desde?->format('d/m') }} - {{ $rep->fecha_hasta?->format('d/m/Y') }})</span>
+                    @endif
                     @if($rep->proveedor || $rep->notas)
                       <small>{{ $rep->proveedor ? 'Productor: '.$rep->proveedor->nombre.' · ' : '' }}{{ $rep->notas }}</small>
                     @endif
@@ -746,7 +782,7 @@
                   </td>
                   <td>
                     <div style="display: flex; gap: 0.35rem; flex-wrap: wrap;">
-                      <a href="{{ route('panel.reportes_excel.download', $rep->id) }}" class="btn-micro">{!! $icoDescarga !!} <span data-i18n="m4.btn_download_xlsx">Descargar .xlsx</span></a>
+                      <a href="{{ route('panel.reportes_excel.download', $rep->id) }}" class="btn-micro">{!! $icoDescarga !!} <span data-i18n="m4.btn_download_{{ $repExt }}">Descargar .{{ $repExt }}</span></a>
                       @if($rep->estado !== 'revisado' && ($usuario->esAdmin() || $rep->destinatario_id === $usuario->id))
                         <form method="POST" action="{{ route('panel.reportes_excel.review', $rep->id) }}" class="js-confirm-form" data-confirm-kind="review_excel" data-archivo="{{ $rep->nombre_archivo }}">
                           @csrf
